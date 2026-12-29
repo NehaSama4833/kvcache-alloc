@@ -1,0 +1,27 @@
+{
+  "paged": {
+    "num_requests": 200,
+    "finished": 200,
+    "preemptions": 48,
+    "steps_run": 272,
+    "peak_utilization": 1,
+    "final_internal_fragmentation_tokens": 0,
+    "admission_failures_due_to_pool_full": 0
+  },
+  "contiguous": {
+    "num_requests": 200,
+    "finished": 200,
+    "admission_attempts": 41929,
+    "fragmentation_blocked_admissions": 26759,
+    "pool_full_blocked_admissions": 14970,
+    "total_wasted_tokens_reserved_but_never_used": 38014,
+    "peak_utilization": 0.9988333333333334
+  },
+  "workload": {
+    "num_requests": 200,
+    "total_max_tokens_budget": 53256,
+    "total_tokens_actually_generated": 15242,
+    "pool_tokens": 6000,
+    "block_size": 16
+  }
+}
