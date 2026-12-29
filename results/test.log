@@ -1,0 +1,39 @@
+?   	kvcache-alloc/cmd/benchmark	[no test files]
+=== RUN   TestAppendTokensAllocatesExactlyEnoughBlocks
+--- PASS: TestAppendTokensAllocatesExactlyEnoughBlocks (0.00s)
+=== RUN   TestAppendTokensReusesCurrentBlockBeforeAllocatingNew
+--- PASS: TestAppendTokensReusesCurrentBlockBeforeAllocatingNew (0.00s)
+=== RUN   TestAllocateFailsWhenPoolExhausted
+--- PASS: TestAllocateFailsWhenPoolExhausted (0.00s)
+=== RUN   TestFreeReturnsBlocksToPool
+--- PASS: TestFreeReturnsBlocksToPool (0.00s)
+=== RUN   TestForkSharesBlocksWithoutConsumingNewOnes
+--- PASS: TestForkSharesBlocksWithoutConsumingNewOnes (0.00s)
+=== RUN   TestEnsureWritableCopiesSharedBlockOnWrite
+--- PASS: TestEnsureWritableCopiesSharedBlockOnWrite (0.00s)
+=== RUN   TestEnsureWritableIsNoOpWhenBlockAlreadyExclusive
+--- PASS: TestEnsureWritableIsNoOpWhenBlockAlreadyExclusive (0.00s)
+=== RUN   TestInternalFragmentationMatchesUnusedSlotsInLastBlock
+--- PASS: TestInternalFragmentationMatchesUnusedSlotsInLastBlock (0.00s)
+=== RUN   TestFreeingOneForkedChildDoesNotFreeSharedBlocksStillUsedByOther
+--- PASS: TestFreeingOneForkedChildDoesNotFreeSharedBlocksStillUsedByOther (0.00s)
+=== RUN   TestContiguousAllocateReturnsFirstFitRun
+--- PASS: TestContiguousAllocateReturnsFirstFitRun (0.00s)
+=== RUN   TestContiguousAllocateFailsWhenRequestExceedsTotalPool
+--- PASS: TestContiguousAllocateFailsWhenRequestExceedsTotalPool (0.00s)
+=== RUN   TestContiguousFreeAndCoalesceReunitesAdjacentHoles
+--- PASS: TestContiguousFreeAndCoalesceReunitesAdjacentHoles (0.00s)
+=== RUN   TestContiguousAllocatorSuffersRealExternalFragmentation
+--- PASS: TestContiguousAllocatorSuffersRealExternalFragmentation (0.00s)
+=== RUN   TestContiguousInternalFragmentationIsReservedMinusUsed
+--- PASS: TestContiguousInternalFragmentationIsReservedMinusUsed (0.00s)
+=== RUN   TestSchedulerAdmitsAndRunsASingleSequenceToCompletion
+--- PASS: TestSchedulerAdmitsAndRunsASingleSequenceToCompletion (0.00s)
+=== RUN   TestSchedulerDoesNotAdmitWhenPromptWouldNotFit
+--- PASS: TestSchedulerDoesNotAdmitWhenPromptWouldNotFit (0.00s)
+=== RUN   TestSchedulerPreemptsUnderMemoryPressureAndTracksRecomputeCost
+--- PASS: TestSchedulerPreemptsUnderMemoryPressureAndTracksRecomputeCost (0.00s)
+=== RUN   TestUtilizationReflectsFractionOfBlocksInUse
+--- PASS: TestUtilizationReflectsFractionOfBlocksInUse (0.00s)
+PASS
+ok  	kvcache-alloc/internal/allocator	0.004s

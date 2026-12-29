@@ -1,0 +1,19 @@
+=== kvcache-alloc benchmark: 200 requests, pool = 6000 tokens (375 blocks x 16) ===
+
+-- paged (PagedAttention-style block allocator + continuous-batching scheduler) --
+finished:              200 / 200
+preemptions:           48
+scheduler steps run:   272
+peak utilization:      100.0%
+internal frag @ end:   0 tokens (unused slack in last blocks of still-running seqs)
+pool-full admission stalls: 0
+
+-- contiguous (naive first-fit, reserves full max_tokens budget up front) --
+finished:                        200 / 200
+admission attempts:              41929
+blocked by EXTERNAL FRAGMENTATION (enough total free space, no hole big enough): 26759
+blocked because pool genuinely full:  14970
+peak utilization:                99.9%
+tokens reserved but never used (pure internal-fragmentation waste): 38014
+
+workload shape: total max_tokens budget requested = 53256, total tokens actually generated = 15242 (28.6% of budget actually used)

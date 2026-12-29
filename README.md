@@ -27,8 +27,8 @@ happened.
   than crashing. Recomputation-based preemption only (vLLM also supports swap-to-CPU; that's not
   modeled here).
 - **`cmd/benchmark/main.go`** -- runs a synthetic 200-request workload against both allocators on
-  the same arrival order and the same per-token clock, and writes `results/raw.json` +
-  `results/run.log`.
+  the same arrival order and the same per-token clock, writes `results/raw.json` and prints a
+  summary (saved as `results/run.log`).
 
 ## Two real bugs this project actually hit (and how they were fixed)
 
@@ -95,7 +95,7 @@ Actual results from this run (`results/raw.json`, full log in `results/run.log`)
 | | paged | contiguous |
 |---|---|---|
 | requests finished | 200 / 200 | 200 / 200 |
-| admission attempts | 272 scheduler steps | 41,929 |
+| scheduler steps (paged) / admission attempts (contiguous) | 272 | 41,929 |
 | blocked by pool genuinely full | 0 | 14,970 |
 | blocked by **external fragmentation** (enough total free space, no hole big enough) | n/a -- cannot happen by construction | **26,759** |
 | preemptions | 48 | n/a (model doesn't support preemption) |
