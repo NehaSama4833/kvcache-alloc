@@ -56,13 +56,13 @@ func genWorkload(n int, seed int64) []request {
 }
 
 type pagedResult struct {
-	NumRequests                    int     `json:"num_requests"`
-	Finished                       int     `json:"finished"`
-	Preemptions                    int     `json:"preemptions"`
-	StepsRun                       int     `json:"steps_run"`
-	PeakUtilization                float64 `json:"peak_utilization"`
-	FinalInternalFragTokens        int     `json:"final_internal_fragmentation_tokens"`
-	AdmissionFailuresDueToPoolFull int     `json:"admission_failures_due_to_pool_full"`
+	NumRequests         int     `json:"num_requests"`
+	Finished            int     `json:"finished"`
+	Preemptions         int     `json:"preemptions"`
+	StepsRun            int     `json:"steps_run"`
+	PeakUtilization     float64 `json:"peak_utilization"`
+	BlockedAdmissions   int     `json:"blocked_admissions"`
+	UnusedSlotsAtFinish int     `json:"unused_slots_in_last_blocks_at_finish"`
 }
 
 func runPaged(reqs []request, numBlocks, blockSize int) pagedResult {
@@ -81,28 +81,24 @@ func runPaged(reqs []request, numBlocks, blockSize int) pagedResult {
 	}
 	maxSteps += len(reqs) * 2 // headroom for preemption re-admission/recompute
 	for i := 0; i < maxSteps && len(s.Finished) < len(reqs); i++ {
-		before := len(s.Waiting)
 		s.Step(promptLens)
 		if u := s.Utilization(); u > peakUtil {
 			peakUtil = u
-		}
-		if len(s.Waiting) > before && len(s.Running) == 0 && a.FreeBlockCount() == 0 {
-			// genuinely stuck: every block in use and nothing waiting can be admitted. Shouldn't
-			// happen with this workload/pool sizing, but count it honestly if it does.
-			res.AdmissionFailuresDueToPoolFull++
 		}
 	}
 	res.Finished = len(s.Finished)
 	res.Preemptions = s.Preemptions
 	res.StepsRun = s.StepsRun
 	res.PeakUtilization = peakUtil
-	res.FinalInternalFragTokens = s.TotalInternalFragmentation()
+	res.BlockedAdmissions = s.BlockedAdmissions
+	res.UnusedSlotsAtFinish = s.UnusedSlotsAtFinish
 	return res
 }
 
 type contiguousResult struct {
 	NumRequests                    int     `json:"num_requests"`
 	Finished                       int     `json:"finished"`
+	TicksRun                       int     `json:"ticks_run"`
 	AdmissionAttempts              int     `json:"admission_attempts"`
 	FragmentationBlockedAdmissions int     `json:"fragmentation_blocked_admissions"`
 	PoolFullBlockedAdmissions      int     `json:"pool_full_blocked_admissions"`
@@ -133,6 +129,7 @@ func runContiguous(reqs []request, poolSize int) contiguousResult {
 	maxTicks += len(reqs) * 50 // headroom for admission retries while blocked
 
 	for tick := 0; tick < maxTicks && res.Finished < len(reqs); tick++ {
+		res.TicksRun++
 		// admission: try to admit waiting requests in arrival order, first-fit.
 		stillWaiting := waiting[:0]
 		for _, req := range waiting {
@@ -201,11 +198,12 @@ func main() {
 	fmt.Printf("preemptions:           %d\n", paged.Preemptions)
 	fmt.Printf("scheduler steps run:   %d\n", paged.StepsRun)
 	fmt.Printf("peak utilization:      %.1f%%\n", paged.PeakUtilization*100)
-	fmt.Printf("internal frag @ end:   %d tokens (unused slack in last blocks of still-running seqs)\n", paged.FinalInternalFragTokens)
-	fmt.Printf("pool-full admission stalls: %d\n\n", paged.AdmissionFailuresDueToPoolFull)
+	fmt.Printf("blocked admissions:    %d (waiting sequence x step, too few free blocks)\n", paged.BlockedAdmissions)
+	fmt.Printf("unused slots at finish: %d (empty slots in each finished sequence's last block)\n\n", paged.UnusedSlotsAtFinish)
 
 	fmt.Println("-- contiguous (naive first-fit, reserves full max_tokens budget up front) --")
 	fmt.Printf("finished:                        %d / %d\n", contig.Finished, contig.NumRequests)
+	fmt.Printf("ticks to finish all:             %d\n", contig.TicksRun)
 	fmt.Printf("admission attempts:              %d\n", contig.AdmissionAttempts)
 	fmt.Printf("blocked by EXTERNAL FRAGMENTATION (enough total free space, no hole big enough): %d\n", contig.FragmentationBlockedAdmissions)
 	fmt.Printf("blocked because pool genuinely full:  %d\n", contig.PoolFullBlockedAdmissions)

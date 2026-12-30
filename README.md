@@ -61,7 +61,7 @@ could not pass without them.
 
 ## Tests
 
-18 tests, all passing (`go test ./... -v`, full output in `results/test.log`):
+20 tests, all passing (`go test ./... -v`, full output in `results/test.log`):
 
 - 9 tests on the block allocator: exact block accounting, block reuse before new allocation, pool
   exhaustion, freeing, fork/copy-on-write sharing, and that freeing one forked child doesn't free
@@ -72,7 +72,8 @@ could not pass without them.
   one leaves 60 total free slots but no single hole bigger than 20, so a 30-slot request **fails**
   despite 60 free slots existing, while a 20-slot request succeeds. This isn't asserted, it's
   produced.
-- 4 scheduler tests, including the preemption/recompute-cost test described above.
+- 6 scheduler tests, including the preemption/recompute-cost test described above and two for the
+  counters the benchmark reports (blocked admissions, unused slots).
 
 `go vet ./...` is clean.
 
@@ -95,23 +96,23 @@ Actual results from this run (`results/raw.json`, full log in `results/run.log`)
 | | paged | contiguous |
 |---|---|---|
 | requests finished | 200 / 200 | 200 / 200 |
-| scheduler steps (paged) / admission attempts (contiguous) | 272 | 41,929 |
-| blocked by pool genuinely full | 0 | 14,970 |
-| blocked by **external fragmentation** (enough total free space, no hole big enough) | n/a -- cannot happen by construction | **26,759** |
+| ticks to finish all 200 | **272** | 780 |
+| admissions turned down (one request, one tick) | 95 | 41,729 |
+| of those, pool genuinely full | 95 | 14,970 |
+| of those, **external fragmentation** (enough total free space, no hole big enough) | cannot happen | **26,759** |
 | preemptions | 48 | n/a (model doesn't support preemption) |
 | peak utilization | 100.0% | 99.9% |
-| tokens reserved but never used | 0 (only ever allocates what's used) | **38,014** |
+| token slots held but never used, counted as each request finishes | 1,606 | **38,014** |
 
-Both allocators eventually get all 200 requests through -- this benchmark isn't rigged to make one
-fail outright. The real difference is in the two fragmentation-blocked-admission columns: of the
-contiguous allocator's ~42k admission-retry attempts, 26,759 were rejected not because the pool was
-actually full, but because free space existed in the wrong shape -- exactly the "external
-fragmentation" failure mode `TestContiguousAllocatorSuffersRealExternalFragmentation` demonstrates
-directly, now showing up at workload scale rather than in a 5-sequence unit test. And across the
-whole run, the contiguous allocator reserved 38,014 tokens' worth of blocks that were never
-written to, because the workload only ever used 28.6% of the `max_tokens` budget callers requested
-(15,242 of 53,256 total tokens). The paged allocator's internal fragmentation at the end of the
-run is 0 tokens, because it never reserves ahead of what a sequence has actually generated.
+Both allocators get all 200 requests through, so this isn't rigged to make one fail outright. The
+paged one finishes in about a third of the ticks. 26,759 of the contiguous allocator's refusals
+happened while enough total space was free, just not in one piece, which is the external
+fragmentation `TestContiguousAllocatorSuffersRealExternalFragmentation` shows in a small case.
+
+The waste is different too. The contiguous allocator reserves the whole `max_tokens` budget, and
+this workload only used 28.6% of it (15,242 of 53,256 tokens), so 38,014 slots sat reserved and
+empty. The paged allocator isn't free of waste: the last block of each sequence is usually only
+partly full, which added up to 1,606 slots over the 200 requests.
 
 The benchmark is reproducible: `genWorkload` is seeded (`rand.NewSource(42)`), so re-running
 `go run ./cmd/benchmark` reproduces these exact numbers.
@@ -124,6 +125,11 @@ The benchmark is reproducible: `genWorkload` is seeded (`rand.NewSource(42)`), s
 - Only recomputation-based preemption is modeled. Real vLLM also supports swapping preempted
   sequences' KV cache to CPU memory instead of discarding it; that's a meaningfully different
   tradeoff (CPU<->GPU transfer cost vs. full recompute cost) and isn't implemented here.
+- A preempted sequence starts again from its prompt and gets one token per step. vLLM would put the
+  tokens it had already generated back in one prefill, so the paged step count is on the high side.
+- A "tick" or "step" is one token for every running sequence, with prefill free. It is not time.
+- A preempted sequence goes to the back of the waiting queue, so admission is not strictly first
+  come, first served.
 - The workload generator's "early stopping" distribution (`frac := r.Float64() * r.Float64()`) is
   a reasonable skew toward early EOS, not a measurement from a real model's actual output-length
   distribution.
@@ -138,7 +144,7 @@ The benchmark is reproducible: `genWorkload` is seeded (`rand.NewSource(42)`), s
 ## Running it
 
 ```
-go test ./... -v     # 18 tests
+go test ./... -v     # 20 tests
 go vet ./...
 go run ./cmd/benchmark   # regenerates results/raw.json and prints the comparison above
 ```

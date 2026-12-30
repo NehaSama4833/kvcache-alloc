@@ -5,12 +5,13 @@
     "preemptions": 48,
     "steps_run": 272,
     "peak_utilization": 1,
-    "final_internal_fragmentation_tokens": 0,
-    "admission_failures_due_to_pool_full": 0
+    "blocked_admissions": 95,
+    "unused_slots_in_last_blocks_at_finish": 1606
   },
   "contiguous": {
     "num_requests": 200,
     "finished": 200,
+    "ticks_run": 780,
     "admission_attempts": 41929,
     "fragmentation_blocked_admissions": 26759,
     "pool_full_blocked_admissions": 14970,

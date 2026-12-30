@@ -61,3 +61,27 @@ func TestUtilizationReflectsFractionOfBlocksInUse(t *testing.T) {
 		t.Fatalf("expected utilization 0.5, got %f", got)
 	}
 }
+
+func TestSchedulerRecordsUnusedSlotsWhenASequenceFinishes(t *testing.T) {
+	s := NewScheduler(NewBlockAllocator(4, 16))
+	s.Submit(1, 4, 20) // 20 tokens need two blocks of 16, leaving 12 slots empty
+	for i := 0; i < 100 && len(s.Finished) == 0; i++ {
+		s.Step(map[int]int{1: 4})
+	}
+	if len(s.Finished) != 1 {
+		t.Fatalf("sequence did not finish")
+	}
+	if s.UnusedSlotsAtFinish != 12 {
+		t.Fatalf("unused slots at finish = %d, want 12", s.UnusedSlotsAtFinish)
+	}
+}
+
+func TestSchedulerCountsBlockedAdmissions(t *testing.T) {
+	s := NewScheduler(NewBlockAllocator(1, 16))
+	s.Submit(1, 16, 16)
+	s.Submit(2, 4, 4)
+	s.Step(map[int]int{1: 16, 2: 4}) // 1 takes the only block, so 2 has to wait
+	if s.BlockedAdmissions != 1 {
+		t.Fatalf("blocked admissions = %d, want 1", s.BlockedAdmissions)
+	}
+}

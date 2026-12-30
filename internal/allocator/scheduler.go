@@ -14,6 +14,12 @@ type Scheduler struct {
 	MaxLen      map[int]int // sequence ID -> total tokens it will ever need (prompt + decode)
 	Preemptions int
 	StepsRun    int
+	// BlockedAdmissions counts, over all steps, each time a waiting sequence was not admitted
+	// because there were too few free blocks for its prompt.
+	BlockedAdmissions int
+	// UnusedSlotsAtFinish adds up, over finished sequences, the slots left empty in each one's
+	// last block. This is the internal fragmentation the block allocator really pays.
+	UnusedSlotsAtFinish int
 }
 
 func NewScheduler(alloc *BlockAllocator) *Scheduler {
@@ -54,6 +60,7 @@ func (s *Scheduler) Step(promptLens map[int]int) {
 			}
 			s.Running = append(s.Running, seq)
 		} else {
+			s.BlockedAdmissions++
 			stillWaiting = append(stillWaiting, seq)
 		}
 	}
@@ -77,6 +84,7 @@ func (s *Scheduler) Step(promptLens map[int]int) {
 			// NumTokens to 0 as part of its normal (preemption) contract, so record the final
 			// token count first -- the Finished record should still say how much was generated.
 			finalTokens := seq.NumTokens
+			s.UnusedSlotsAtFinish += seq.InternalFragmentation(s.Alloc.BlockSize)
 			s.Alloc.Free(seq)
 			seq.NumTokens = finalTokens
 			s.Finished = append(s.Finished, seq)

@@ -35,5 +35,9 @@
 --- PASS: TestSchedulerPreemptsUnderMemoryPressureAndTracksRecomputeCost (0.00s)
 === RUN   TestUtilizationReflectsFractionOfBlocksInUse
 --- PASS: TestUtilizationReflectsFractionOfBlocksInUse (0.00s)
+=== RUN   TestSchedulerRecordsUnusedSlotsWhenASequenceFinishes
+--- PASS: TestSchedulerRecordsUnusedSlotsWhenASequenceFinishes (0.00s)
+=== RUN   TestSchedulerCountsBlockedAdmissions
+--- PASS: TestSchedulerCountsBlockedAdmissions (0.00s)
 PASS
-ok  	kvcache-alloc/internal/allocator	0.004s
+ok  	kvcache-alloc/internal/allocator	0.002s

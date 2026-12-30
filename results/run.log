@@ -5,11 +5,12 @@ finished:              200 / 200
 preemptions:           48
 scheduler steps run:   272
 peak utilization:      100.0%
-internal frag @ end:   0 tokens (unused slack in last blocks of still-running seqs)
-pool-full admission stalls: 0
+blocked admissions:    95 (waiting sequence x step, too few free blocks)
+unused slots at finish: 1606 (empty slots in each finished sequence's last block)
 
 -- contiguous (naive first-fit, reserves full max_tokens budget up front) --
 finished:                        200 / 200
+ticks to finish all:             780
 admission attempts:              41929
 blocked by EXTERNAL FRAGMENTATION (enough total free space, no hole big enough): 26759
 blocked because pool genuinely full:  14970
